@@ -1,52 +1,30 @@
 {% extends 'base.html.twig' %}
+{% import '_icones.html.twig' as ic %}
 
-{% block title %}Mon espace{% endblock %}
+{% block title %}Bibliothèque{% endblock %}
 
 {% block body %}
-<div class="container">
-    <div class="hero p-4 mb-4 d-flex flex-wrap align-items-center gap-3">
-        <i class="bi bi-person-circle display-4 text-gradient"></i>
-        <div>
-            <h1 class="h3 mb-0">{{ user.displayName }}</h1>
-            <small class="text-secondary">{{ user.email }} · membre depuis le {{ user.createdAt|date('d/m/Y') }}</small>
-        </div>
-    </div>
+<h1>Bibliothèque</h1>
+<nav class="onglets" aria-label="Bibliothèque">
+    {% for cle, nom in {favoris: 'Favoris', playlists: 'Playlists', ajouts: 'Mes ajouts', historique: 'Historique'} %}
+        <a href="{{ path('app_profile', cle == 'favoris' ? {} : {onglet: cle}) }}" {{ tab == cle ? 'aria-current="page"' }}>{{ nom }}</a>
+    {% endfor %}
+</nav>
 
-    <ul class="nav nav-pills mb-4" role="tablist">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#favoris" type="button">Favoris <span class="badge bg-dark">{{ user.favorites|length }}</span></button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#playlists" type="button">Playlists <span class="badge bg-dark">{{ user.playlists|length }}</span></button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#ajouts" type="button">Mes ajouts <span class="badge bg-dark">{{ user.musics|length }}</span></button></li>
-    </ul>
-
-    <div class="tab-content">
-        <div class="tab-pane fade show active" id="favoris">
-            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
-                {% for music in user.favorites %}
-                    <div class="col">{{ include('music/_card.html.twig') }}</div>
-                {% else %}
-                    <p class="text-secondary">Cliquez sur <i class="bi bi-heart"></i> pour ajouter un morceau à vos favoris.</p>
-                {% endfor %}
+{% if tab == 'playlists' %}
+    <p><a class="bouton principal" href="{{ path('app_playlist_new') }}">{{ ic.i('plus') }} Nouvelle playlist</a></p>
+    <div class="grille">{% for playlist in user.playlists %}{{ include('playlist/_card.html.twig') }}{% else %}<p class="vide">Vous n'avez pas encore de playlist.</p>{% endfor %}</div>
+{% else %}
+    {% set musics = {favoris: user.favorites, ajouts: user.musics, historique: history}[tab] %}
+    <div class="grille" data-liste>
+        {% for music in musics %}
+            {{ include('music/_card.html.twig') }}
+        {% else %}
+            <div class="vide">{{ ic.i({favoris: 'heart', ajouts: 'music', historique: 'headphones'}[tab]) }}
+                <p>{{ {favoris: 'Touchez le cœur d\'un morceau pour le retrouver ici.', ajouts: 'Vous n\'avez encore ajouté aucun morceau.', historique: 'Les morceaux que vous écoutez apparaîtront ici.'}[tab] }}</p>
+                <a class="bouton" href="{{ path(tab == 'ajouts' ? 'app_music_new' : 'app_music') }}">{{ tab == 'ajouts' ? 'Ajouter un morceau' : 'Voir le catalogue' }}</a>
             </div>
-        </div>
-        <div class="tab-pane fade" id="playlists">
-            <a href="{{ path('app_playlist_new') }}" class="btn btn-sm btn-gradient mb-3"><i class="bi bi-plus-lg"></i> Nouvelle playlist</a>
-            <div class="row row-cols-1 row-cols-md-3 g-3">
-                {% for playlist in user.playlists %}
-                    <div class="col">{{ include('playlist/_card.html.twig') }}</div>
-                {% else %}
-                    <p class="text-secondary">Aucune playlist.</p>
-                {% endfor %}
-            </div>
-        </div>
-        <div class="tab-pane fade" id="ajouts">
-            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
-                {% for music in user.musics %}
-                    <div class="col">{{ include('music/_card.html.twig') }}</div>
-                {% else %}
-                    <p class="text-secondary">Vous n'avez encore ajouté aucun morceau.</p>
-                {% endfor %}
-            </div>
-        </div>
+        {% endfor %}
     </div>
-</div>
+{% endif %}
 {% endblock %}

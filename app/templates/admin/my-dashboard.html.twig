@@ -3,60 +3,32 @@
 {% block page_title %}Tableau de bord{% endblock %}
 
 {% block main %}
-    <div class="row g-3 mb-4">
-        {% for label, value in stats %}
-            <div class="col-6 col-lg-3">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="text-muted small">{{ label }}</div>
-                        <div class="fs-2 fw-bold">{{ value }}</div>
-                    </div>
-                </div>
-            </div>
-        {% endfor %}
-    </div>
+<div class="ym-chiffres">
+    {% for label, value in stats %}<div><span>{{ label }}</span><strong>{{ value }}</strong></div>{% endfor %}
+</div>
 
-    <div class="row g-3">
-        <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header">Morceaux par catégorie</div>
-                <ul class="list-group list-group-flush">
-                    {% for row in categories %}
-                        <li class="list-group-item">
-                            <div class="d-flex justify-content-between"><span>{{ row.category.name }}</span><strong>{{ row.total }}</strong></div>
-                            <div class="progress mt-1" style="height: 6px">
-                                <div class="progress-bar" style="width: {{ stats['Morceaux'] ? (row.total * 100 / stats['Morceaux'])|round : 0 }}%; background: {{ row.category.color }}"></div>
-                            </div>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header">Les plus aimés</div>
-                <ul class="list-group list-group-flush">
-                    {% for row in mostLiked %}
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>{{ row.music.name }}</span><span class="badge bg-danger">{{ row.total }} ♥</span>
-                        </li>
-                    {% else %}
-                        <li class="list-group-item text-muted">Aucun favori.</li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-        <div class="col-lg-4">
-            <div class="card h-100">
-                <div class="card-header">Derniers ajouts</div>
-                <ul class="list-group list-group-flush">
-                    {% for music in latest %}
-                        <li class="list-group-item">
-                            {{ music.name }}<br><small class="text-muted">{{ music.createdAt|date('d/m/Y H:i') }}{% if music.owner %} · {{ music.owner.displayName }}{% endif %}</small>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-    </div>
+<section class="ym-bloc">
+    <h2>Écoutes des 14 derniers jours</h2>
+    {% set haut = max(1, max(days)) %}
+    <ol class="ym-jours">
+        {% for jour, total in days %}
+            <li><span>{{ total }}</span><i style="height: {{ (total * 100 / haut)|round }}%"></i><small>{{ jour|date('d/m') }}</small></li>
+        {% endfor %}
+    </ol>
+</section>
+
+<div class="ym-colonnes">
+    <section class="ym-bloc">
+        <h2>Les plus écoutés cette semaine</h2>
+        <ol class="ym-liste">{% for row in trending %}<li><span>{{ row.music }}</span><strong>{{ row.total }}</strong></li>{% else %}<li>Aucune écoute.</li>{% endfor %}</ol>
+    </section>
+    <section class="ym-bloc">
+        <h2>Morceaux par catégorie</h2>
+        <ul class="ym-liste">{% for row in categories %}<li><span>{{ row.category.name }}</span><strong>{{ row.total }}</strong></li>{% endfor %}</ul>
+    </section>
+    <section class="ym-bloc">
+        <h2>Derniers ajouts</h2>
+        <ul class="ym-liste">{% for music in latest %}<li><span>{{ music.name }}{% if music.owner %}<br><small>par {{ music.owner.displayName }}</small>{% endif %}</span><small>{{ music.createdAt|date('d/m') }}</small></li>{% endfor %}</ul>
+    </section>
+</div>
 {% endblock %}

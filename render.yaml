@@ -1,0 +1,16 @@
+# Démonstration en ligne sur Render. La base est recréée à chaque redémarrage.
+services:
+  - type: web
+    name: youmusic-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /login
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: APP_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: DEMO
+        value: "1"

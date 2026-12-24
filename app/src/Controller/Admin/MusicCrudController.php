@@ -39,6 +39,7 @@ class MusicCrudController extends AbstractCrudController
         yield TextField::new('name', 'Titre');
         yield TextField::new('auteur', 'Artiste');
         yield UrlField::new('url', 'Lien')->hideOnIndex();
+        yield UrlField::new('cover', 'Image')->hideOnIndex();
         yield AssociationField::new('category', 'Catégorie');
         yield AssociationField::new('owner', 'Ajouté par');
         yield DateTimeField::new('createdAt', 'Créé le')->hideOnForm();

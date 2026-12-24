@@ -1,62 +1,43 @@
 {% extends 'base.html.twig' %}
+{% import '_icones.html.twig' as ic %}
 
 {% block title %}Catalogue{% endblock %}
 
 {% block body %}
-<div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <h1 class="h3 mb-0">Catalogue <small class="text-secondary fs-6">{{ musics|length }} morceau(x)</small></h1>
-        {% if app.user %}
-            <a href="{{ path('app_music_new') }}" class="btn btn-gradient"><i class="bi bi-plus-lg"></i> Ajouter une musique</a>
-        {% endif %}
-    </div>
-
-    <form class="row g-2 mb-4" method="get">
-        <div class="col-md-5">
-            <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Rechercher un titre ou un artiste">
-        </div>
-        <div class="col-6 col-md-3">
-            <select name="categorie" class="form-select" onchange="this.form.requestSubmit()">
-                <option value="">Toutes les catégories</option>
-                {% for category in categories %}
-                    <option value="{{ category.id }}" {{ currentCategory and currentCategory.id == category.id ? 'selected' }}>{{ category.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <select name="tri" class="form-select" onchange="this.form.requestSubmit()">
-                {% for value, label in {recent: 'Plus récents', populaire: 'Plus aimés', titre: 'Titre A → Z'} %}
-                    <option value="{{ value }}" {{ tri == value ? 'selected' }}>{{ label }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-2 d-grid">
-            <button class="btn btn-outline-light"><i class="bi bi-search"></i> Filtrer</button>
-        </div>
-    </form>
-
-    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
-        {% for music in musics %}
-            <div class="col">{{ include('music/_card.html.twig') }}</div>
-        {% else %}
-            <div class="col-12 text-center text-secondary py-5">
-                <i class="bi bi-emoji-frown fs-1"></i>
-                <p class="mt-2">Aucun morceau ne correspond à votre recherche.</p>
-                <a href="{{ path('app_music') }}">Réinitialiser les filtres</a>
-            </div>
-        {% endfor %}
-    </div>
-
-    {% if pages > 1 %}
-        <nav class="mt-4" aria-label="Pagination">
-            <ul class="pagination justify-content-center">
-                {% for p in 1..pages %}
-                    <li class="page-item {{ p == page ? 'active' }}">
-                        <a class="page-link" href="{{ path('app_music', app.request.query.all|merge({page: p})) }}">{{ p }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </nav>
-    {% endif %}
+<div class="entete">
+    <div><h1>{{ currentCategory ? currentCategory.name : 'Catalogue' }}</h1><p class="doux">{{ musics|length }} morceau{{ musics|length > 1 ? 'x' }}{% if q %} pour « {{ q }} »{% endif %}</p></div>
+    {% if musics|length %}<button type="button" class="bouton" data-tout-lire="#resultats">{{ ic.i('play') }} Tout lire</button>{% endif %}
 </div>
+
+<form class="filtres" method="get" action="{{ path('app_music') }}">
+    <label class="cache" for="filtre-q">Rechercher</label>
+    <input id="filtre-q" type="search" name="q" value="{{ q }}" placeholder="Titre ou artiste">
+    <label class="cache" for="filtre-categorie">Style</label>
+    <select id="filtre-categorie" name="categorie" data-envoi>
+        <option value="">Tous les styles</option>
+        {% for category in categories %}<option value="{{ category.id }}" {{ currentCategory and currentCategory.id == category.id ? 'selected' }}>{{ category.name }}</option>{% endfor %}
+    </select>
+    <label class="cache" for="filtre-tri">Trier</label>
+    <select id="filtre-tri" name="tri" data-envoi>
+        {% for value, label in {recent: 'Plus récents', populaire: 'Plus aimés', titre: 'Titre, de A à Z'} %}<option value="{{ value }}" {{ tri == value ? 'selected' }}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="bouton">Filtrer</button>
+</form>
+
+<div class="grille" id="resultats" data-liste>
+    {% for music in musics %}
+        {{ include('music/_card.html.twig') }}
+    {% else %}
+        <div class="vide">{{ ic.i('disc-3') }}<p>Aucun morceau ne correspond à cette recherche.</p><a class="bouton" href="{{ path('app_music') }}">Voir tout le catalogue</a></div>
+    {% endfor %}
+</div>
+
+{% if pages > 1 %}
+    <nav class="pages" aria-label="Pages">
+        {% set params = app.request.query.all %}
+        {% if page > 1 %}<a class="rond" href="{{ path('app_music', params|merge({page: page - 1})) }}" aria-label="Page précédente">{{ ic.i('chevron-left') }}</a>{% endif %}
+        <span>Page {{ page }} sur {{ pages }}</span>
+        {% if page < pages %}<a class="rond" href="{{ path('app_music', params|merge({page: page + 1})) }}" aria-label="Page suivante">{{ ic.i('chevron-right') }}</a>{% endif %}
+    </nav>
+{% endif %}
 {% endblock %}

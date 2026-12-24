@@ -2,10 +2,10 @@
 
 namespace App\Tests\Controller;
 
-use App\DataFixtures\AppFixtures;
 use App\Entity\Music;
 use App\Entity\Playlist;
 use App\Entity\User;
+use App\Service\DemoData;
 
 final class UtilisateurTest extends AppWebTestCase
 {
@@ -14,17 +14,16 @@ final class UtilisateurTest extends AppWebTestCase
         $this->client->request('GET', '/register');
         self::assertResponseIsSuccessful();
 
-        $this->client->submitForm("S'inscrire", [
+        $this->client->submitForm('Créer mon compte', [
             'registration_form[username]' => 'Nouveau',
             'registration_form[email]' => 'nouveau@test.fr',
             'registration_form[plainPassword][first]' => 'motdepasse123',
             'registration_form[plainPassword][second]' => 'motdepasse123',
-            'registration_form[agreeTerms]' => true,
         ]);
 
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.navbar', 'Nouveau');
+        self::assertSelectorTextContains('h1', 'Bonjour Nouveau');
 
         $user = $this->em->getRepository(User::class)->findOneBy(['email' => 'nouveau@test.fr']);
         self::assertNotNull($user);
@@ -34,11 +33,10 @@ final class UtilisateurTest extends AppWebTestCase
     public function testInscriptionRefuseUnEmailDejaUtilise(): void
     {
         $this->client->request('GET', '/register');
-        $this->client->submitForm("S'inscrire", [
+        $this->client->submitForm('Créer mon compte', [
             'registration_form[email]' => 'user@youmusic.local',
             'registration_form[plainPassword][first]' => 'motdepasse123',
             'registration_form[plainPassword][second]' => 'motdepasse123',
-            'registration_form[agreeTerms]' => true,
         ]);
 
         self::assertResponseStatusCodeSame(422);
@@ -50,12 +48,12 @@ final class UtilisateurTest extends AppWebTestCase
         $this->client->request('GET', '/login');
         $this->client->submitForm('Se connecter', [
             '_username' => 'user@youmusic.local',
-            '_password' => AppFixtures::DEMO_PASSWORD,
+            '_password' => DemoData::PASSWORD,
         ]);
 
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.navbar', 'Mélomane');
+        self::assertSelectorTextContains('h1', 'Bonjour Mélomane');
     }
 
     public function testConnexionAvecMauvaisMotDePasse(): void
@@ -68,7 +66,7 @@ final class UtilisateurTest extends AppWebTestCase
 
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
-        self::assertSelectorExists('.alert-danger');
+        self::assertSelectorExists('.annonce.danger');
     }
 
     public function testAjouterUnMorceau(): void
@@ -167,10 +165,10 @@ final class UtilisateurTest extends AppWebTestCase
         $this->client->request('GET', '/music/'.$music->getId());
         $this->client->submitForm('Ajouter', ['playlist' => $playlist->getId()]);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert-success', 'Ajouté à « Sport »');
+        self::assertSelectorTextContains('.annonce.success', 'Ajouté à « Sport »');
 
         $this->client->request('GET', '/playlists/'.$playlist->getId());
-        self::assertSelectorTextContains('.list-group', 'Titanium');
+        self::assertSelectorTextContains('#titres', 'Titanium');
     }
 
     public function testEspacePersonnel(): void
@@ -179,8 +177,11 @@ final class UtilisateurTest extends AppWebTestCase
         $this->client->request('GET', '/profile');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Mélomane');
-        self::assertSelectorTextContains('#favoris', 'Papaoutai');
+        self::assertSelectorTextContains('.onglets [aria-current]', 'Favoris');
+        self::assertSelectorTextContains('.grille', 'Papaoutai');
+
+        $this->client->request('GET', '/profile?onglet=historique');
+        self::assertSelectorExists('.grille .carte');
     }
 
     public function testAdministrationReserveeAuxAdmins(): void

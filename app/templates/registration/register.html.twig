@@ -3,22 +3,18 @@
 {% block title %}Inscription{% endblock %}
 
 {% block body %}
-<div class="container" style="max-width: 480px">
-    <div class="ym-card p-4 mt-4">
-        <h1 class="h3 mb-4 text-center">Créer un compte</h1>
-
-        {{ form_errors(registrationForm) }}
-
-        {{ form_start(registrationForm) }}
+<div class="entree" data-complet>
+    <div>
+        <h1>Créer un compte</h1>
+        {{ form_start(registrationForm, {attr: {class: 'formulaire'}}) }}
             {{ form_row(registrationForm.username) }}
             {{ form_row(registrationForm.email) }}
             {{ form_row(registrationForm.plainPassword.first) }}
             {{ form_row(registrationForm.plainPassword.second) }}
-            {{ form_row(registrationForm.agreeTerms) }}
-            <button type="submit" class="btn btn-gradient w-100">S'inscrire</button>
+            <button type="submit" class="bouton principal grand">Créer mon compte</button>
         {{ form_end(registrationForm) }}
-
-        <p class="text-center small mt-3 mb-0">Déjà inscrit ? <a href="{{ path('app_login') }}">Connectez-vous</a></p>
+        <p class="doux">Déjà inscrit ? <a class="lien" href="{{ path('app_login') }}">Connectez-vous</a></p>
     </div>
+    <div class="photo"><img src="https://images.unsplash.com/photo-1603910234616-3b5f4a6be2b4?auto=format&q=75&w=900&h=1100&fit=crop" alt="Concert sous une pluie de confettis"></div>
 </div>
 {% endblock %}

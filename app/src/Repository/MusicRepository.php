@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\Category;
+use App\Entity\Listen;
 use App\Entity\Music;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
@@ -34,8 +36,8 @@ class MusicRepository extends ServiceEntityRepository
             ->addSelect('c');
 
         if ($texte = trim((string) $texte)) {
-            $qb->andWhere('LOWER(m.name) LIKE :q OR LOWER(m.auteur) LIKE :q')
-                ->setParameter('q', '%'.mb_strtolower($texte).'%');
+            $qb->andWhere("LOWER(m.name) LIKE :q ESCAPE '!' OR LOWER(m.auteur) LIKE :q ESCAPE '!'")
+                ->setParameter('q', '%'.self::escape(mb_strtolower($texte)).'%');
         }
 
         if ($category) {
@@ -112,5 +114,78 @@ class MusicRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Sélection pour un membre : des morceaux des catégories qu'il aime ou écoute, qu'il n'a pas encore en favoris.
+     * Le choix change chaque jour et reste le même dans la journée.
+     *
+     * @return Music[]
+     */
+    public function findMix(User $user, int $limit = 12): array
+    {
+        $favorites = $user->getFavorites()->map(fn (Music $m) => $m->getId())->getValues();
+        $categories = $this->getEntityManager()->createQueryBuilder()
+            ->select('DISTINCT IDENTITY(m.category)')
+            ->from(Music::class, 'm')
+            ->leftJoin(Listen::class, 'l', 'WITH', 'l.music = m AND l.user = :user')
+            ->andWhere('m.category IS NOT NULL')
+            ->andWhere('l.id IS NOT NULL OR m.id IN (:favorites)')
+            ->setParameter('user', $user)
+            ->setParameter('favorites', $favorites ?: [0])
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        if (!$categories) {
+            return [];
+        }
+
+        $musics = $this->createQueryBuilder('m')
+            ->innerJoin('m.category', 'c')
+            ->addSelect('c')
+            ->andWhere('c.id IN (:categories)')
+            ->andWhere('m.id NOT IN (:favorites)')
+            ->setParameter('categories', $categories)
+            ->setParameter('favorites', $favorites ?: [0])
+            ->orderBy('m.id', 'DESC')
+            ->setMaxResults(200)
+            ->getQuery()
+            ->getResult();
+
+        $jour = date('Y-m-d').$user->getId();
+        usort($musics, fn (Music $a, Music $b) => crc32($jour.$a->getId()) <=> crc32($jour.$b->getId()));
+
+        return array_slice($musics, 0, $limit);
+    }
+
+    /**
+     * Morceau déjà au catalogue avec la même vidéo YouTube.
+     */
+    public function findSameVideo(Music $music): ?Music
+    {
+        $id = $music->getYoutubeId();
+        if (!$id) {
+            return null;
+        }
+
+        $candidates = $this->createQueryBuilder('m')
+            ->andWhere("m.url LIKE :id ESCAPE '!'")
+            ->setParameter('id', '%'.self::escape($id).'%')
+            ->getQuery()
+            ->getResult();
+        foreach ($candidates as $candidate) {
+            // comparaison exacte : LIKE ignore les majuscules, pas YouTube
+            if ($candidate !== $music && $candidate->getYoutubeId() === $id) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /** Un % ou un _ tapé dans la recherche est un caractère comme un autre. */
+    private static function escape(string $texte): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $texte);
     }
 }

@@ -1,0 +1,2 @@
+{% import '_icones.html.twig' as ic %}
+{% if music.playable %}<button type="button" class="lire {{ classe|default('') }}" data-lire aria-label="Lire" title="Lire">{{ ic.i('play') }}</button>{% endif %}

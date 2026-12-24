@@ -16,6 +16,12 @@ class MusicType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
+            ->add('url', UrlType::class, [
+                'label' => 'Lien',
+                'default_protocol' => 'https',
+                'help' => 'Un lien YouTube ou un fichier audio (mp3, ogg, m4a, wav) se lit directement dans YouMusic.',
+                'attr' => ['placeholder' => 'https://www.youtube.com/watch?v='],
+            ])
             ->add('name', TextType::class, [
                 'label' => 'Titre',
                 'attr' => ['placeholder' => 'Ex : Bohemian Rhapsody'],
@@ -25,18 +31,19 @@ class MusicType extends AbstractType
                 'required' => false,
                 'attr' => ['placeholder' => 'Ex : Queen'],
             ])
-            ->add('url', UrlType::class, [
-                'label' => 'Lien',
+            ->add('cover', UrlType::class, [
+                'label' => 'Image',
+                'required' => false,
                 'default_protocol' => 'https',
-                'help' => 'Un lien YouTube affiche directement le lecteur vidéo.',
-                'attr' => ['placeholder' => 'https://www.youtube.com/watch?v=…'],
+                'help' => "Facultatif. Sans image, la vignette YouTube est utilisée.",
+                'attr' => ['placeholder' => 'https://…'],
             ])
             ->add('category', EntityType::class, [
                 'label' => 'Catégorie',
                 'class' => Category::class,
                 'choice_label' => 'name',
                 'required' => false,
-                'placeholder' => '— Aucune —',
+                'placeholder' => 'Aucune',
             ])
         ;
     }

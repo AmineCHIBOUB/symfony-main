@@ -101,4 +101,21 @@ final class PlaylistController extends AbstractController
 
         return $this->redirectToRoute('app_playlist_show', ['id' => $playlist->getId()]);
     }
+
+    /**
+     * Enregistre l'ordre obtenu en glissant les morceaux.
+     */
+    #[Route('/{id}/ordre', name: 'app_playlist_order', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(PlaylistVoter::EDIT, subject: 'playlist')]
+    public function order(#[MapEntity(id: 'id')] Playlist $playlist, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('ordre-'.$playlist->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $playlist->setOrder($request->getPayload()->all('ids'));
+        $this->em->flush();
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
 }

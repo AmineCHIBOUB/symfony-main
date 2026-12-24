@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ member.displayName }}{% endblock %}
+
+{% block body %}
+<header class="membre">
+    {{ include('profile/_avatar.html.twig', {membre: member}) }}
+    <div><h1>{{ member.displayName }}</h1><p class="doux">Membre depuis le {{ member.createdAt|date('d/m/Y') }}</p></div>
+</header>
+{% if playlists is not empty %}
+    <section><h2>Ses playlists</h2><div class="grille">{% for playlist in playlists %}{{ include('playlist/_card.html.twig') }}{% endfor %}</div></section>
+{% endif %}
+<section>
+    <h2>Ses ajouts au catalogue</h2>
+    <div class="grille" data-liste>{% for music in musics %}{{ include('music/_card.html.twig') }}{% else %}<p class="vide">Aucun morceau ajouté.</p>{% endfor %}</div>
+</section>
+{% endblock %}

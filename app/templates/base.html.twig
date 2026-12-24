@@ -1,81 +1,109 @@
+{% import '_icones.html.twig' as ic %}
 <!DOCTYPE html>
-<html lang="fr" data-bs-theme="dark">
+<html lang="fr">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{% block title %}YouMusic{% endblock %} · YouMusic</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎵</text></svg>">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-        {% block stylesheets %}{% endblock %}
-
-        {% block javascripts %}
-            <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
-        {% endblock %}
+        <title>{% block title %}Accueil{% endblock %}, YouMusic</title>
+        <meta name="description" content="YouMusic : partagez les morceaux que vous aimez, composez des playlists et écoutez celles des autres.">
+        <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
+        <script>try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'); } catch { document.documentElement.dataset.theme = 'clair'; }</script>
+        {{ importmap('app') }}
     </head>
-    <body class="d-flex flex-column min-vh-100">
-        <nav class="navbar navbar-expand-lg sticky-top ym-nav">
-            <div class="container">
-                <a class="navbar-brand fw-bold" href="{{ path('app_home') }}">
-                    <i class="bi bi-vinyl-fill text-gradient"></i> You<span class="text-gradient">Music</span>
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="menu">
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item"><a class="nav-link" href="{{ path('app_music') }}"><i class="bi bi-music-note-list"></i> Catalogue</a></li>
-                        <li class="nav-item"><a class="nav-link" href="{{ path('app_playlist_index') }}"><i class="bi bi-collection-play"></i> Playlists</a></li>
-                    </ul>
-                    <form class="d-flex me-lg-3 my-2 my-lg-0" role="search" action="{{ path('app_music') }}">
-                        <input class="form-control form-control-sm" type="search" name="q" placeholder="Titre, artiste…" aria-label="Rechercher">
-                    </form>
-                    <ul class="navbar-nav">
-                        {% if app.user %}
-                            <li class="nav-item"><a class="btn btn-sm btn-gradient me-lg-2 my-1" href="{{ path('app_music_new') }}"><i class="bi bi-plus-lg"></i> Ajouter</a></li>
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
-                                    <i class="bi bi-person-circle"></i> {{ app.user.displayName }}
-                                </a>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="dropdown-item" href="{{ path('app_profile') }}"><i class="bi bi-person"></i> Mon espace</a></li>
-                                    {% if is_granted('ROLE_ADMIN') %}
-                                        <li><a class="dropdown-item" href="{{ path('admin') }}"><i class="bi bi-speedometer2"></i> Administration</a></li>
-                                    {% endif %}
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item" href="{{ path('app_logout') }}"><i class="bi bi-box-arrow-right"></i> Déconnexion</a></li>
-                                </ul>
-                            </li>
-                        {% else %}
-                            <li class="nav-item"><a class="nav-link" href="{{ path('app_login') }}">Connexion</a></li>
-                            <li class="nav-item"><a class="btn btn-sm btn-gradient ms-lg-2 my-1" href="{{ path('app_register') }}">Créer un compte</a></li>
-                        {% endif %}
-                    </ul>
+    <body>
+        <a class="passer" href="#page">Aller au contenu</a>
+
+        <aside class="menu">
+            <a class="marque" href="{{ path('app_home') }}"><img src="{{ asset('logo.svg') }}" alt="" width="34" height="34"> YouMusic</a>
+            <nav data-menu aria-label="Navigation">
+                <a href="{{ path('app_home') }}">{{ ic.i('house') }} Accueil</a>
+                <a href="{{ path('app_music') }}">{{ ic.i('compass') }} Catalogue</a>
+                <a href="{{ path('app_playlist_index') }}">{{ ic.i('list-music') }} Playlists</a>
+                {% if app.user %}
+                    <a href="{{ path('app_profile') }}">{{ ic.i('library') }} Bibliothèque</a>
+                    <a class="sauf-mobile" href="{{ path('app_profile', {onglet: 'historique'}) }}">{{ ic.i('history') }} Historique</a>
+                {% endif %}
+            </nav>
+            {% if app.user %}
+                <a class="bouton principal sauf-mobile" href="{{ path('app_music_new') }}">{{ ic.i('plus') }} Ajouter un morceau</a>
+            {% else %}
+                <div class="invitation sauf-mobile" data-complet>
+                    <p>Créez un compte pour garder vos favoris et composer vos playlists.</p>
+                    <a class="bouton principal" href="{{ path('app_register') }}">Créer un compte</a>
                 </div>
-            </div>
-        </nav>
+            {% endif %}
+        </aside>
 
-        <main class="flex-grow-1">
-            <div class="container mt-3">
-                {% for type, messages in app.flashes %}
-                    {% for message in messages %}
-                        <div class="alert alert-{{ type }} alert-dismissible fade show" role="alert">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+        <div class="corps">
+            <header class="haut">
+                <form class="recherche" role="search" action="{{ path('app_music') }}">
+                    {{ ic.i('search') }}
+                    <input type="search" name="q" placeholder="Titre ou artiste" aria-label="Rechercher un morceau" data-direct autocomplete="off">
+                </form>
+                <button class="rond" id="theme" type="button" aria-label="Changer le thème" title="Changer le thème">{{ ic.i('moon') }}</button>
+                {% if app.user %}
+                    <details id="compte" class="compte">
+                        <summary aria-label="Mon compte">{{ include('profile/_avatar.html.twig', {membre: app.user}) }}</summary>
+                        <div class="deroulant">
+                            <strong>{{ app.user.displayName }}</strong>
+                            <a href="{{ path('app_music_new') }}">{{ ic.i('plus') }} Ajouter un morceau</a>
+                            <a href="{{ path('app_member', {id: app.user.id}) }}">{{ ic.i('user') }} Ma page publique</a>
+                            <a href="{{ path('app_account') }}">{{ ic.i('settings') }} Mon compte</a>
+                            {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('admin') }}" data-complet>{{ ic.i('shield') }} Administration</a>{% endif %}
+                            <a href="{{ path('app_logout') }}" data-complet>{{ ic.i('log-out') }} Se déconnecter</a>
                         </div>
-                    {% endfor %}
+                    </details>
+                {% else %}
+                    <a class="bouton" href="{{ path('app_login') }}" data-complet>Se connecter</a>
+                {% endif %}
+            </header>
+
+            <main id="page" tabindex="-1">
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}<p class="annonce {{ type }}" role="status">{{ message }}</p>{% endfor %}
                 {% endfor %}
-            </div>
+                {% block body %}{% endblock %}
+            </main>
+        </div>
 
-            {% block body %}{% endblock %}
-        </main>
+        <div id="video-cadre" class="video"><div id="video"></div><button type="button" id="video-taille" aria-label="Agrandir ou réduire la vidéo" title="Agrandir ou réduire la vidéo">{{ ic.i('maximize-2') }}</button></div>
 
-        <footer class="py-4 mt-5 border-top border-secondary-subtle">
-            <div class="container d-flex flex-wrap justify-content-between small text-secondary">
-                <span>YouMusic — projet Symfony 7 réalisé par Amine Chiboub</span>
-                <span>Symfony · Doctrine · Twig · EasyAdmin · Bootstrap</span>
+        <section id="file" class="file" aria-label="File d'attente" hidden>
+            <h2>À suivre</h2>
+            <ol id="file-liste"></ol>
+        </section>
+        <template id="modele-file">
+            <li><button type="button" class="file-choix"><img alt="" width="42" height="42"><span><strong></strong><small></small></span></button><button type="button" class="discret file-retirer" aria-label="Retirer de la file" title="Retirer de la file">{{ ic.i('x') }}</button></li>
+        </template>
+
+        <section id="lecteur" class="lecteur" aria-label="Lecteur" hidden data-ecoute="{{ path('app_music_listen', {id: 0}) }}" data-fiche="{{ path('app_music_show', {id: 0}) }}" data-jeton="{{ csrf_token('ecoute') }}">
+            <div class="lecteur-morceau">
+                <img id="lecteur-image" alt="" width="54" height="54">
+                <div><a id="lecteur-titre" href="#"></a><span id="lecteur-artiste"></span></div>
             </div>
-        </footer>
+            <div class="lecteur-centre">
+                <div class="lecteur-commandes">
+                    <button type="button" class="discret sauf-mobile" id="melange" aria-label="Lecture aléatoire" title="Lecture aléatoire" aria-pressed="false">{{ ic.i('shuffle') }}</button>
+                    <button type="button" class="discret" id="precedent" aria-label="Précédent" title="Précédent">{{ ic.i('skip-back') }}</button>
+                    <button type="button" class="lire" id="lire" aria-label="Lire">{{ ic.i('play') }}</button>
+                    <button type="button" class="discret" id="suivant" aria-label="Suivant" title="Suivant">{{ ic.i('skip-forward') }}</button>
+                    <button type="button" class="discret sauf-mobile" id="repete" aria-label="Répéter" title="Répéter" aria-pressed="false">{{ ic.i('repeat') }}</button>
+                </div>
+                <div class="lecteur-avance"><span id="temps">0:00</span><input type="range" id="avance" min="0" max="100" value="0" step="1" aria-label="Position dans le morceau"><span id="duree">0:00</span></div>
+            </div>
+            <div class="lecteur-droite">
+                <button type="button" class="discret" id="file-bouton" aria-label="File d'attente" title="File d'attente" aria-expanded="false" aria-controls="file">{{ ic.i('list-music') }}</button>
+                <button type="button" class="discret sauf-mobile" id="muet" aria-label="Couper le son">{{ ic.i('volume-2') }}</button>
+                <input class="sauf-mobile" type="range" id="volume" min="0" max="100" value="80" aria-label="Volume">
+            </div>
+        </section>
+
+        <p id="message" class="message" role="status" hidden></p>
+        <dialog id="confirmation" class="boite">
+            <form method="dialog">
+                <p></p>
+                <div class="actions"><button class="bouton" value="non">Garder</button><button class="bouton danger" value="oui">Supprimer</button></div>
+            </form>
+        </dialog>
     </body>
 </html>

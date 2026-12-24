@@ -3,7 +3,7 @@ services:
     build: config
     container_name: apachephp
     ports: 
-      - 8001:80
+      - 127.0.0.1:8001:80
     volumes:
       - ./app:/var/www
       - ./config/vhosts:/etc/apache2/sites-enabled
@@ -26,7 +26,7 @@ services:
     image: phpmyadmin
     container_name: phpmyadmin
     ports:
-      - 8080:80
+      - 127.0.0.1:8080:80
     environment:
       PMA_HOST: mysql
     networks:

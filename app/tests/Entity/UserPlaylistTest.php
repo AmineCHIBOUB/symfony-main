@@ -20,10 +20,10 @@ final class UserPlaylistTest extends TestCase
         self::assertTrue($user->isAdmin());
     }
 
-    public function testNomAfficheUtiliseLePseudoSinonLEmail(): void
+    public function testNomAfficheUtiliseLePseudoJamaisLEmail(): void
     {
         $user = (new User())->setEmail('jean.dupont@exemple.fr');
-        self::assertSame('jean.dupont', $user->getDisplayName());
+        self::assertStringNotContainsString('jean', $user->getDisplayName());
 
         $user->setUsername('Jeannot');
         self::assertSame('Jeannot', $user->getDisplayName());

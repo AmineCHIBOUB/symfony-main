@@ -9,6 +9,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ColorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\UrlField;
 
 class CategoryCrudController extends AbstractCrudController
 {
@@ -30,6 +31,7 @@ class CategoryCrudController extends AbstractCrudController
         yield IdField::new('id')->hideOnForm();
         yield TextField::new('name', 'Nom');
         yield ColorField::new('color', 'Couleur');
+        yield UrlField::new('photo', 'Photo')->hideOnIndex();
         yield AssociationField::new('musics', 'Morceaux')->hideOnForm();
     }
 }

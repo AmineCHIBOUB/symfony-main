@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte{% endblock %}
+
+{% block body %}
+<div class="etroit">
+    <h1>Mon compte</h1>
+    <p class="doux">{{ app.user.email }}. Votre adresse n'est jamais montrée aux autres membres.</p>
+    {% if locked %}<p class="annonce info">Ce compte de démonstration est partagé : ses réglages sont bloqués. Créez le vôtre pour les essayer.</p>{% endif %}
+
+    {{ form_start(usernameForm, {attr: {class: 'bloc formulaire', 'data-complet': ''}}) }}
+        <h2>Pseudo</h2>
+        {{ form_widget(usernameForm) }}
+        <div class="actions"><button class="bouton principal" {{ locked ? 'disabled' }}>Enregistrer le pseudo</button></div>
+    {{ form_end(usernameForm) }}
+
+    {{ form_start(passwordForm, {attr: {class: 'bloc formulaire', 'data-complet': ''}}) }}
+        <h2>Mot de passe</h2>
+        {{ form_widget(passwordForm) }}
+        <div class="actions"><button class="bouton principal" {{ locked ? 'disabled' }}>Changer le mot de passe</button></div>
+    {{ form_end(passwordForm) }}
+
+    {% if not locked and not is_granted('ROLE_ADMIN') %}
+        <form class="bloc formulaire" method="post" action="{{ path('app_account_delete') }}" data-complet data-confirmer="Supprimer définitivement votre compte, vos favoris, vos playlists et vos commentaires ?" data-bouton="Supprimer mon compte">
+            <h2>Supprimer mon compte</h2>
+            <p class="doux">Vos playlists, favoris, écoutes et commentaires sont effacés. Les morceaux ajoutés restent au catalogue, sans votre nom.</p>
+            <input type="hidden" name="_token" value="{{ csrf_token('supprimer-compte') }}">
+            <div class="champ"><label for="mot_de_passe">Mot de passe</label><input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required></div>
+            <div class="actions"><button class="bouton danger-leger">Supprimer mon compte</button></div>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

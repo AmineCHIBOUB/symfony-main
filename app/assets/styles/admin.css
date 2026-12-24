@@ -1,0 +1,13 @@
+@font-face { font-family: Bricolage; src: url('../fonts/bricolage.woff2') format('woff2'); font-weight: 200 800; font-display: swap }
+@font-face { font-family: Hanken; src: url('../fonts/hanken.woff2') format('woff2'); font-weight: 100 900; font-display: swap }
+
+/* L'administration reprend les polices et les couleurs du site. */
+:root { --font-family-sans-serif: Hanken, sans-serif; --button-primary-bg: #c2174f; --button-primary-hover-bg: #a01140; --link-color: #b01348; --sidebar-menu-active-item-color: #b01348; --form-switch-checked-bg: #c2174f; --pagination-active-bg: #c2174f }
+body, .btn, .form-control { font-family: Hanken, sans-serif }
+h1, h2, .logo { font-family: Bricolage, sans-serif !important }
+.ym-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--border-color); border-radius: 14px; background: var(--body-bg); margin-bottom: 20px }
+.ym-chiffres div { padding: 16px 20px } .ym-chiffres span { display: block; color: var(--text-muted) } .ym-chiffres strong { font: 700 30px Bricolage, sans-serif }
+.ym-bloc { border: 1px solid var(--border-color); border-radius: 14px; padding: 18px 20px; margin-bottom: 20px } .ym-bloc h2 { font-size: 17px; margin: 0 0 14px }
+.ym-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px }
+.ym-liste { list-style: none; padding: 0; margin: 0 } .ym-liste li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border-color) } .ym-liste li:first-child { border: 0 }
+.ym-jours { list-style: none; display: grid; grid-template-columns: repeat(14, 1fr); gap: 8px; padding: 0; margin: 0; text-align: center } .ym-jours li { display: grid; grid-template-rows: 20px 130px 20px; align-items: end } .ym-jours i { background: #c2174f; border-radius: 5px 5px 0 0; min-height: 2px }

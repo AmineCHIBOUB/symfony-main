@@ -1,0 +1,22 @@
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    <div class="champ{{ (not compound or force_error|default(false)) and not valid ? ' invalide' }}">
+        {{- form_label(form) -}}
+        {{- form_widget(form, help is empty ? {} : {attr: {'aria-describedby': id ~ '_help'}}) -}}
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </div>
+{%- endblock -%}
+
+{%- block checkbox_row -%}
+    <div class="champ case">
+        <label for="{{ id }}">{{ form_widget(form) }} <span>{{ label }}</span></label>
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </div>
+{%- endblock -%}
+
+{%- block form_errors -%}
+    {%- for error in errors -%}<p class="erreur">{{ error.message }}</p>{%- endfor -%}
+{%- endblock -%}

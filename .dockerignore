@@ -1,0 +1,11 @@
+.git
+.github
+captures
+mysql
+app/vendor
+app/var
+app/public/assets
+app/public/bundles
+app/assets/vendor
+app/tests
+app/.env.local
