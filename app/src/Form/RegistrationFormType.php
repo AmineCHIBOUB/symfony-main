@@ -4,14 +4,12 @@ namespace App\Form;
 
 use App\Entity\User;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\IsTrue;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -22,7 +20,8 @@ class RegistrationFormType extends AbstractType
         $builder
             ->add('username', TextType::class, [
                 'label' => 'Pseudo',
-                'required' => false,
+                'help' => 'Visible par les autres membres.',
+                'constraints' => [new NotBlank(message: 'Choisissez un pseudo.')],
             ])
             ->add('email', EmailType::class, [
                 'label' => 'E-mail',
@@ -42,13 +41,6 @@ class RegistrationFormType extends AbstractType
                         // longueur max autorisée par Symfony pour des raisons de sécurité
                         'max' => 4096,
                     ]),
-                ],
-            ])
-            ->add('agreeTerms', CheckboxType::class, [
-                'label' => "J'accepte les conditions d'utilisation",
-                'mapped' => false,
-                'constraints' => [
-                    new IsTrue(['message' => 'Vous devez accepter les conditions.']),
                 ],
             ])
         ;

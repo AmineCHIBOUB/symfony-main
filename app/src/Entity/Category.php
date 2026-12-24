@@ -25,6 +25,10 @@ class Category
     private ?string $name = null;
 
     // Couleur du badge affiché sur le site (code hexadécimal)
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Url(protocols: ['https'], requireTld: true)]
+    private ?string $photo = null;
+
     #[ORM\Column(length: 7)]
     #[Assert\Regex('/^#[0-9a-fA-F]{6}$/', message: 'Couleur au format #RRGGBB.')]
     private string $color = '#6f42c1';
@@ -69,6 +73,23 @@ class Category
         $this->name = $name;
 
         return $this;
+    }
+
+    public function getPhoto(): ?string
+    {
+        return $this->photo;
+    }
+
+    public function setPhoto(?string $photo): static
+    {
+        $this->photo = $photo;
+
+        return $this;
+    }
+
+    public function getImage(int $width, ?int $height = null): ?string
+    {
+        return Photo::resize($this->photo, $width, $height);
     }
 
     public function getColor(): string

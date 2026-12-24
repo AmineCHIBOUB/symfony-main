@@ -80,3 +80,19 @@ jobs:
         run: |
           php bin/console doctrine:schema:update --dump-sql 2>&1 | head -30 | while IFS= read -r ligne; do echo "::error::SQL attendu : $ligne"; done || true
           [ -f mysql.log ] && grep -iE "error|exception|fail|\[" mysql.log | head -30 | while IFS= read -r ligne; do echo "::error::$ligne"; done || true
+
+  image:
+    name: Image Docker de production
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t youmusic .
+      - name: Le site démarre et affiche la démonstration
+        run: |
+          docker run -d --name site -p 8080:8080 -e APP_SECRET=test -e DEMO=1 youmusic
+          for i in $(seq 30); do curl -fs http://localhost:8080/ > page.html && break; sleep 2; done
+          grep -q "Partagez la musique" page.html || { docker logs site; exit 1; }
+          curl -fsI "http://localhost:8080$(grep -o '/assets/styles/app-[^"]*css' page.html | head -1)"

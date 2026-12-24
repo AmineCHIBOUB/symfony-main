@@ -86,7 +86,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * Pseudo s'il existe, sinon la partie avant le @ de l'e-mail.
+     * Pseudo s'il existe, sinon un nom neutre.
      */
     public function getDisplayName(): string
     {
@@ -94,9 +94,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             return $this->username;
         }
 
-        $local = strstr((string) $this->email, '@', true);
-
-        return false !== $local ? $local : (string) $this->email;
+        // jamais l'e-mail : ce nom est visible par tous
+        return 'Membre '.$this->id;
     }
 
     public function getId(): ?int

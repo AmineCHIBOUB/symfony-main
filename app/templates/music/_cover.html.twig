@@ -1,0 +1,5 @@
+{# Pochette carrée. taille : largeur demandée au serveur d'images #}
+<span class="pochette" style="--teinte: {{ music.category.color|default('#7a5a68') }}">
+    {%- set image = music.image(taille|default(400)) -%}
+    {%- if image %}<img src="{{ image }}" alt="" loading="lazy">{% endif -%}
+</span>

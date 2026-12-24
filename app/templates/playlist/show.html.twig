@@ -1,56 +1,46 @@
 {% extends 'base.html.twig' %}
+{% import '_icones.html.twig' as ic %}
 
 {% block title %}{{ playlist.name }}{% endblock %}
 
 {% block body %}
-<div class="container">
-    <a href="{{ path('app_playlist_index') }}" class="small"><i class="bi bi-arrow-left"></i> Playlists</a>
-
-    <div class="hero p-4 my-3">
-        <div class="d-flex flex-wrap justify-content-between gap-3">
-            <div>
-                <span class="badge {{ playlist.public ? 'bg-success' : 'bg-secondary' }} mb-2">
-                    <i class="bi {{ playlist.public ? 'bi-globe' : 'bi-lock-fill' }}"></i> {{ playlist.public ? 'Publique' : 'Privée' }}
-                </span>
-                <h1 class="h2 mb-1">{{ playlist.name }}</h1>
-                {% if playlist.description %}<p class="text-secondary mb-1">{{ playlist.description }}</p>{% endif %}
-                <small class="text-secondary">par {{ playlist.owner.displayName }} · {{ playlist.musics|length }} titre(s)</small>
-            </div>
-            {% if is_granted('PLAYLIST_EDIT', playlist) %}
-                <div class="d-flex gap-2 align-items-start">
-                    <a class="btn btn-outline-warning" href="{{ path('app_playlist_edit', {id: playlist.id}) }}"><i class="bi bi-pencil"></i> Modifier</a>
-                    <form method="post" action="{{ path('app_playlist_delete', {id: playlist.id}) }}" onsubmit="return confirm('Supprimer cette playlist ?');">
-                        <input type="hidden" name="_token" value="{{ csrf_token('delete-playlist-' ~ playlist.id) }}">
-                        <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
-                    </form>
-                </div>
+{% set titres = playlist.orderedMusics %}
+{% set modifiable = is_granted('PLAYLIST_EDIT', playlist) %}
+<section class="fiche">
+    <span class="mosaique{{ titres|length >= 4 ? ' quatre' }}">
+        {% for music in titres|slice(0, titres|length >= 4 ? 4 : 1) %}{{ include('music/_cover.html.twig', {taille: 400}) }}{% else %}<span class="pochette">{{ ic.i('list-music') }}</span>{% endfor %}
+    </span>
+    <div>
+        <p class="doux">{{ ic.i(playlist.public ? 'globe' : 'lock', 'petite') }} Playlist {{ playlist.public ? 'publique' : 'privée' }}</p>
+        <h1>{{ playlist.name }}</h1>
+        {% if playlist.description %}<p class="artiste">{{ playlist.description }}</p>{% endif %}
+        <p class="doux">{{ titres|length }} titre{{ titres|length > 1 ? 's' }}, par <a class="lien" href="{{ path('app_member', {id: playlist.owner.id}) }}">{{ playlist.owner.displayName }}</a></p>
+        <div class="actions">
+            {% if titres is not empty %}<button type="button" class="bouton principal grand" data-tout-lire="#titres">{{ ic.i('play') }} Tout lire</button>{% endif %}
+            {% if modifiable %}
+                <a class="bouton" href="{{ path('app_playlist_edit', {id: playlist.id}) }}">{{ ic.i('pencil') }} Modifier</a>
+                <form method="post" action="{{ path('app_playlist_delete', {id: playlist.id}) }}" data-confirmer="Supprimer la playlist « {{ playlist.name }} » ? Ses morceaux restent au catalogue.">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete-playlist-' ~ playlist.id) }}">
+                    <button class="bouton danger-leger">{{ ic.i('trash-2') }} Supprimer</button>
+                </form>
             {% endif %}
         </div>
     </div>
+</section>
 
-    <div class="list-group">
-        {% for music in playlist.musics %}
-            <div class="list-group-item d-flex align-items-center gap-3">
-                <span class="text-secondary" style="width: 1.5rem">{{ loop.index }}</span>
-                {% if music.thumbnailUrl %}
-                    <img src="{{ music.thumbnailUrl }}" alt="" width="80" class="rounded" loading="lazy">
-                {% endif %}
-                <a class="me-auto text-reset text-decoration-none" href="{{ path('app_music_show', {id: music.id}) }}">
-                    <span class="d-block fw-semibold">{{ music.name }}</span>
-                    <small class="text-secondary">{{ music.auteur }}</small>
-                </a>
-                {% if is_granted('PLAYLIST_EDIT', playlist) %}
-                    <form method="post" action="{{ path('app_playlist_remove_music', {id: playlist.id, music: music.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('remove-' ~ playlist.id ~ '-' ~ music.id) }}">
-                        <button class="btn btn-sm btn-outline-secondary" title="Retirer de la playlist"><i class="bi bi-x-lg"></i></button>
-                    </form>
-                {% endif %}
-            </div>
-        {% else %}
-            <div class="list-group-item text-secondary text-center py-4">
-                Playlist vide. Ouvrez un morceau du <a href="{{ path('app_music') }}">catalogue</a> pour l'ajouter ici.
-            </div>
+{% if titres is empty %}
+    <div class="vide">{{ ic.i('disc-3') }}<p>Cette playlist est vide. Ouvrez un morceau du catalogue pour l'ajouter ici.</p><a class="bouton" href="{{ path('app_music') }}">Voir le catalogue</a></div>
+{% else %}
+    <ol class="lignes numerotees" id="titres" data-liste {% if modifiable %}data-ordre="{{ path('app_playlist_order', {id: playlist.id}) }}" data-jeton="{{ csrf_token('ordre-' ~ playlist.id) }}"{% endif %}>
+        {% for music in titres %}
+            {% set retirer %}{% if modifiable %}
+                <form method="post" action="{{ path('app_playlist_remove_music', {id: playlist.id, music: music.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('remove-' ~ playlist.id ~ '-' ~ music.id) }}">
+                    <button class="discret" aria-label="Retirer de la playlist" title="Retirer de la playlist">{{ ic.i('x') }}</button>
+                </form>
+            {% endif %}{% endset %}
+            {{ include('music/_row.html.twig', {poignee: modifiable, detail: music.category.name|default(''), actions: retirer}) }}
         {% endfor %}
-    </div>
-</div>
+    </ol>
+{% endif %}
 {% endblock %}

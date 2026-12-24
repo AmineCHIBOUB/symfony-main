@@ -1,0 +1,11 @@
+{% import '_icones.html.twig' as ic %}
+<li class="ligne" data-id="{{ music.id }}" data-piste="{{ music.forPlayer|json_encode }}">
+    {% if rang is defined and rang %}<span class="rang">{{ rang }}</span>{% endif %}
+    {% if poignee|default(false) %}<button type="button" class="discret poignee" aria-label="Déplacer « {{ music.name }} » : flèches haut et bas" title="Glisser pour déplacer">{{ ic.i('grip-vertical') }}</button>{% endif %}
+    <span class="ligne-image">{{ include('music/_cover.html.twig', {taille: 160}) }}{{ include('music/_play.html.twig') }}</span>
+    <span class="ligne-texte"><a href="{{ path('app_music_show', {id: music.id}) }}">{{ music.name }}</a><span>{{ music.auteur ?: 'Artiste inconnu' }}</span></span>
+    {% if detail|default('') %}<span class="ligne-detail">{{ detail }}</span>{% endif %}
+    {% if music.playable %}<button type="button" class="discret sauf-mobile" data-ajouter-file aria-label="Lire ensuite" title="Lire ensuite">{{ ic.i('list-plus') }}</button>{% endif %}
+    {{ include('music/_favorite_button.html.twig') }}
+    {{ actions|default('')|raw }}
+</li>

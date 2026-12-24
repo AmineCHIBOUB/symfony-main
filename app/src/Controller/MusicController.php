@@ -2,17 +2,23 @@
 
 namespace App\Controller;
 
+use App\Entity\Comment;
+use App\Entity\Listen;
 use App\Entity\Music;
 use App\Entity\Playlist;
 use App\Entity\User;
 use App\Form\MusicType;
 use App\Repository\CategoryRepository;
+use App\Repository\CommentRepository;
+use App\Repository\ListenRepository;
 use App\Repository\MusicRepository;
 use App\Security\Voter\MusicVoter;
 use App\Security\Voter\PlaylistVoter;
+use App\Service\YoutubeInfo;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,13 +57,19 @@ final class MusicController extends AbstractController
 
     #[Route('/new', name: 'app_music_new', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
-    public function new(Request $request): Response
+    public function new(Request $request, MusicRepository $musicRepo): Response
     {
         $music = (new Music())->setOwner($this->getUser());
         $form = $this->createForm(MusicType::class, $music);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($same = $musicRepo->findSameVideo($music)) {
+                $this->addFlash('info', sprintf('« %s » était déjà au catalogue.', $same->getName()));
+
+                return $this->redirectToRoute('app_music_show', ['id' => $same->getId()]);
+            }
+
             $this->em->persist($music);
             $this->em->flush();
             $this->addFlash('success', sprintf('« %s » a été ajouté au catalogue.', $music->getName()));
@@ -68,10 +80,24 @@ final class MusicController extends AbstractController
         return $this->render('music/new.html.twig', ['form' => $form]);
     }
 
+    /**
+     * Titre et artiste d'une vidéo YouTube, pour préremplir le formulaire.
+     */
+    #[Route('/apercu', name: 'app_music_preview', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function preview(Request $request, YoutubeInfo $youtube): JsonResponse
+    {
+        $id = (new Music())->setUrl($request->query->getString('url'))->getYoutubeId();
+
+        return $this->json($id ? $youtube->find($id) : null);
+    }
+
     #[Route('/{id}', name: 'app_music_show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(#[MapEntity(id: 'id')] Music $music, MusicRepository $musicRepo): Response
+    public function show(#[MapEntity(id: 'id')] Music $music, MusicRepository $musicRepo, CommentRepository $commentRepo, ListenRepository $listenRepo): Response
     {
         return $this->render('music/show.html.twig', [
+            'comments' => $commentRepo->findForMusic($music),
+            'listens' => $listenRepo->count(['music' => $music]),
             'music' => $music,
             'similar' => $musicRepo->findSimilar($music),
         ]);
@@ -118,12 +144,15 @@ final class MusicController extends AbstractController
         if ($this->isCsrfTokenValid('favorite-'.$music->getId(), $request->getPayload()->getString('_token'))) {
             if ($user->hasFavorite($music)) {
                 $user->removeFavorite($music);
-                $this->addFlash('info', 'Retiré de vos favoris.');
             } else {
                 $user->addFavorite($music);
-                $this->addFlash('success', 'Ajouté à vos favoris.');
             }
             $this->em->flush();
+        }
+
+        // le cœur change sur place quand JavaScript est actif, sinon la page est rechargée
+        if ('json' === $request->getPreferredFormat()) {
+            return $this->json(['favori' => $user->hasFavorite($music)]);
         }
 
         return $this->redirectBack($request, 'app_music_show', ['id' => $music->getId()]);
@@ -152,6 +181,64 @@ final class MusicController extends AbstractController
     }
 
     /**
+     * Le lecteur signale une écoute après quelques secondes. La même, répétée aussitôt, ne compte qu'une fois.
+     */
+    #[Route('/{id}/ecoute', name: 'app_music_listen', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function listen(#[MapEntity(id: 'id')] Music $music, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('ecoute', $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $session = $request->getSession();
+        $last = $session->get('derniere_ecoute', [0, 0]);
+        if ($last[0] !== $music->getId() || time() - $last[1] > 60) {
+            $user = $this->getUser();
+            $this->em->persist(new Listen($music, $user instanceof User ? $user : null));
+            $this->em->flush();
+            $session->set('derniere_ecoute', [$music->getId(), time()]);
+        }
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/{id}/commentaires', name: 'app_music_comment', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function comment(#[MapEntity(id: 'id')] Music $music, Request $request): Response
+    {
+        $text = trim($request->getPayload()->getString('texte'));
+
+        if ($this->isCsrfTokenValid('comment-'.$music->getId(), $request->getPayload()->getString('_token'))) {
+            if ('' === $text || mb_strlen($text) > Comment::LONGUEUR_MAX) {
+                $this->addFlash('danger', sprintf('Un commentaire fait entre 1 et %d caractères.', Comment::LONGUEUR_MAX));
+            } else {
+                /** @var User $user */
+                $user = $this->getUser();
+                $this->em->persist(new Comment($music, $user, $text));
+                $this->em->flush();
+            }
+        }
+
+        return $this->redirectToRoute('app_music_show', ['id' => $music->getId()]);
+    }
+
+    #[Route('/commentaires/{id}/delete', name: 'app_comment_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function deleteComment(#[MapEntity(id: 'id')] Comment $comment, Request $request): Response
+    {
+        if ($comment->getAuthor() !== $this->getUser() && !$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if ($this->isCsrfTokenValid('delete-comment-'.$comment->getId(), $request->getPayload()->getString('_token'))) {
+            $this->em->remove($comment);
+            $this->em->flush();
+        }
+
+        return $this->redirectToRoute('app_music_show', ['id' => $comment->getMusic()->getId()]);
+    }
+
+    /**
      * Revient à la page d'origine (chemin relatif uniquement, pour éviter les redirections externes).
      *
      * @param array<string, mixed> $params
@@ -160,7 +247,7 @@ final class MusicController extends AbstractController
     {
         $back = $request->getPayload()->getString('_back');
 
-        if (str_starts_with($back, '/') && !str_starts_with($back, '//')) {
+        if (str_starts_with($back, '/') && !preg_match('~^/[/\\\\]|[\\x00-\\x20]~', $back)) {
             return $this->redirect($back);
         }
 

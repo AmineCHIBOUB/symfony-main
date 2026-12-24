@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\DataFixtures\AppFixtures;
 use App\Entity\User;
+use App\Service\DemoData;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -21,14 +21,18 @@ abstract class AppWebTestCase extends WebTestCase
     protected function setUp(): void
     {
         $this->client = static::createClient();
+        static::getContainer()->get('cache.app')->clear(); // compteurs d'échecs de connexion
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
 
         $schemaTool = new SchemaTool($this->em);
         $metadata = $this->em->getMetadataFactory()->getAllMetadata();
-        $schemaTool->dropSchema($metadata);
+        // clés étrangères suspendues le temps d'effacer les tables, dans n'importe quel ordre
+        $this->em->getConnection()->executeStatement('PRAGMA foreign_keys = OFF');
+        $schemaTool->dropDatabase();
+        $this->em->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
         $schemaTool->createSchema($metadata);
 
-        (new AppFixtures(static::getContainer()->get(UserPasswordHasherInterface::class)))->load($this->em);
+        (new DemoData(static::getContainer()->get(UserPasswordHasherInterface::class)))->load($this->em);
         $this->em->clear();
     }
 

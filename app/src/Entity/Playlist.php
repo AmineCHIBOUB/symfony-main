@@ -41,6 +41,14 @@ class Playlist
     #[ORM\JoinTable(name: 'playlist_music')]
     private Collection $musics;
 
+    /**
+     * Identifiants des morceaux dans l'ordre choisi. Un morceau absent de cette liste passe à la fin.
+     *
+     * @var list<int>|null
+     */
+    #[ORM\Column(nullable: true)]
+    private ?array $positions = null;
+
     #[ORM\Column]
     private ?\DateTimeImmutable $createdAt = null;
 
@@ -119,6 +127,29 @@ class Playlist
     public function getMusics(): Collection
     {
         return $this->musics;
+    }
+
+    /**
+     * @return list<Music>
+     */
+    public function getOrderedMusics(): array
+    {
+        $rang = array_flip($this->positions ?? []);
+        $musics = $this->musics->getValues();
+        usort($musics, fn (Music $a, Music $b) => ($rang[$a->getId()] ?? PHP_INT_MAX) <=> ($rang[$b->getId()] ?? PHP_INT_MAX));
+
+        return $musics;
+    }
+
+    /**
+     * @param array<mixed> $ids les identifiants inconnus sont ignorés
+     */
+    public function setOrder(array $ids): static
+    {
+        $connus = $this->musics->map(fn (Music $m) => $m->getId())->getValues();
+        $this->positions = array_values(array_unique(array_intersect(array_map('intval', array_filter($ids, 'is_scalar')), $connus)));
+
+        return $this;
     }
 
     public function hasMusic(Music $music): bool

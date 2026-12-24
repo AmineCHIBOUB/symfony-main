@@ -25,11 +25,18 @@ class Music
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: 'Le lien est obligatoire.')]
     #[Assert\Url(message: "Ce lien n'est pas une URL valide.", requireTld: true)]
+    #[Assert\Length(max: 255)]
     private ?string $url = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 255)]
     private ?string $auteur = null;
+
+    // Image choisie par le membre ; sans elle, la vignette YouTube est utilisée
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Url(message: "Ce lien d'image n'est pas valide.", protocols: ['https'], requireTld: true)]
+    #[Assert\Length(max: 255)]
+    private ?string $cover = null;
 
     #[ORM\ManyToOne(inversedBy: 'musics')]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
@@ -43,7 +50,7 @@ class Music
     /**
      * @var Collection<int, User>
      */
-    #[ORM\ManyToMany(targetEntity: User::class, mappedBy: 'favorites')]
+    #[ORM\ManyToMany(targetEntity: User::class, mappedBy: 'favorites', fetch: 'EXTRA_LAZY')]
     private Collection $favoredBy;
 
     #[ORM\Column]
@@ -95,6 +102,58 @@ class Music
         $id = $this->getYoutubeId();
 
         return $id ? sprintf('https://i.ytimg.com/vi/%s/hqdefault.jpg', $id) : null;
+    }
+
+    /**
+     * Lien direct vers un fichier son, lu par le navigateur lui-même.
+     */
+    public function getAudioUrl(): ?string
+    {
+        $path = strtolower((string) parse_url((string) $this->url, PHP_URL_PATH));
+
+        return preg_match('~\.(mp3|ogg|m4a|wav)$~', $path) ? $this->url : null;
+    }
+
+    public function isPlayable(): bool
+    {
+        return $this->getYoutubeId() || $this->getAudioUrl();
+    }
+
+    /**
+     * Image du morceau : celle du membre, sinon la vignette YouTube, sinon la photo de la catégorie.
+     */
+    public function getImage(int $size = 400): ?string
+    {
+        return Photo::resize($this->cover, $size) ?? $this->getThumbnailUrl() ?? $this->category?->getImage($size);
+    }
+
+    /**
+     * Ce dont le lecteur a besoin, transmis au JavaScript par les pages.
+     *
+     * @return array<string, int|string|null>
+     */
+    public function forPlayer(): array
+    {
+        return [
+            'id' => $this->id,
+            'titre' => $this->name,
+            'artiste' => $this->auteur ?? '',
+            'image' => $this->getImage(160),
+            'youtube' => $this->getYoutubeId(),
+            'audio' => $this->getAudioUrl(),
+        ];
+    }
+
+    public function getCover(): ?string
+    {
+        return $this->cover;
+    }
+
+    public function setCover(?string $cover): static
+    {
+        $this->cover = $cover;
+
+        return $this;
     }
 
     public function getId(): ?int
