@@ -10,6 +10,12 @@ Site de partage de musique, en **Symfony 7.2** : chaque membre ajoute ses morcea
 |---|---|
 | ![Playlist](captures/playlist.png) | ![Morceau](captures/morceau.png) |
 
+## Voir le site
+
+**[youmusic-demo.onrender.com](https://youmusic-demo.onrender.com)**
+
+Le catalogue s'écoute sans compte. Les membres sont fictifs. Après une période sans visite, le premier chargement prend environ une minute.
+
 ## Ce que fait le site
 
 | Visiteur | Membre | Administrateur |
